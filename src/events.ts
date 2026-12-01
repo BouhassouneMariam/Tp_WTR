@@ -23,6 +23,7 @@ export function subscribe(res: Response, order?: Order) {
     Connection: "keep-alive",
   });
   res.flushHeaders();
+  res.write("retry: 5000\n\n");
 
   if (order) {
     res.write(formatEvent("order-status", order));
