@@ -1,10 +1,12 @@
-import { Config, JsonDB } from "node-json-db";
+import { rename } from "node:fs/promises";
+import { ConfigWithAdapter, FileAdapter, JsonAdapter, JsonDB } from "node-json-db";
 import type { Order, Product, User } from "./types";
 
 type Database = {
   users: User[];
   products: Product[];
   orders: Order[];
+  deliveryTimes?: Record<number, number>;
 };
 
 const initialData: Database = {
@@ -20,7 +22,17 @@ const initialData: Database = {
   orders: [],
 };
 
-export const db = new JsonDB(new Config("data/db.json", true, true));
+const file = new FileAdapter("data/db.json", false);
+const temporaryFile = new FileAdapter("data/db.json.tmp", true);
+const adapter = new JsonAdapter({
+  readAsync: () => file.readAsync(),
+  async writeAsync(content: string) {
+    await temporaryFile.writeAsync(content);
+    await rename(temporaryFile.filename, file.filename);
+  },
+}, true);
+const db = new JsonDB(new ConfigWithAdapter(adapter, true));
+let pendingWrite: Promise<unknown> = Promise.resolve();
 
 export async function initializeDatabase() {
   const data = await db.getObject<Partial<Database>>("/");
@@ -29,4 +41,29 @@ export async function initializeDatabase() {
   }
 
   await db.push("/", { ...initialData, ...data });
+}
+
+export async function readDatabase() {
+  await pendingWrite;
+  return db.getObject<Database>("/");
+}
+
+export function updateDatabase<T>(update: (data: Database) => T): Promise<T> {
+  const result = pendingWrite.then(async () => {
+    const previousData = await db.getObject<Database>("/");
+    const data = structuredClone(previousData);
+    const value = update(data);
+
+    try {
+      await db.push("/", data);
+    } catch (error) {
+      db.resetData(previousData);
+      throw error;
+    }
+
+    return value;
+  });
+
+  pendingWrite = result.catch(() => undefined);
+  return result;
 }
