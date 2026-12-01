@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Suivi de commande</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/tracking.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Suivi de commande</h1>
+    <form action="/" method="get">
+      <label for="order-id">Numéro de commande</label>
+      <div class="form-controls">
+        <input id="order-id" name="orderId" type="number" inputmode="numeric" min="1" step="1" required>
+        <button type="submit">Suivre</button>
+      </div>
+    </form>
+
+    <section id="tracking" aria-labelledby="tracking-title" hidden>
+      <h2 id="tracking-title">Statut de la commande <span id="order-number"></span></h2>
+      <p class="status" id="order-status" role="status"></p>
+      <p class="connection" id="connection" role="status" hidden></p>
+    </section>
+  </main>
+</body>
+</html>
