@@ -48,10 +48,11 @@ Si elle est toujours expédiée, la commande passe automatiquement à `delivered
 | Route | Événements |
 | --- | --- |
 | `GET /events` | Toutes les créations, mises à jour et annulations de commandes, ainsi que les variations de stock |
-| `GET /orders/:id/events` | État initial et mises à jour de la commande demandée. Renvoie `400` si l’identifiant est invalide et `404` si la commande n’existe pas. |
+| `GET /orders/:id/events` | État initial et mises à jour d’une commande en cours. Renvoie `204` si elle est déjà livrée ou annulée, `400` si l’identifiant est invalide et `404` si la commande n’existe pas. |
 
-`order-created`, `order-status` et `order-cancelled` contiennent la commande au format JSON. Le flux d’une commande commence par un événement `order-status` avec son état actuel. L’événement `stock-changed` contient le produit avec son stock à jour et passe uniquement par le flux général.
+`order-created`, `order-status` et `order-cancelled` contiennent la commande au format JSON. Pour une commande en cours, le flux commence par un événement `order-status` avec son état actuel. L’événement `stock-changed` contient le produit avec son stock à jour et passe uniquement par le flux général.
 
+Lorsqu’une commande est livrée ou annulée, le serveur envoie son statut final puis ferme le flux de cette commande. Le navigateur arrête les tentatives de reconnexion (bonus B2).
 Les deux flux fixent le délai de reconnexion du navigateur à 5 secondes (bonus B3).
 Les deux flux envoient un signal de maintien de connexion toutes les 15 secondes (bonus B4).
 
@@ -79,6 +80,6 @@ La page utilise `GET /orders/:id` pour charger le statut initial et ouvre le flu
 ### Bonus
 
 - [ ] B1 — Rejeu des événements manqués après une coupure réseau.
-- [ ] B2 — Fermeture définitive du flux lors de la livraison ou de l’annulation.
+- [x] B2 — Fermeture définitive du flux lors de la livraison ou de l’annulation.
 - [x] B3 — Délai de reconnexion SSE fixé à 5 secondes.
 - [x] B4 — Maintien du flux derrière un proxy qui coupe les connexions inactives après 30 secondes.
