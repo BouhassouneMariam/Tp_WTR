@@ -1,6 +1,7 @@
 import { Router } from "express";
 import type { ErrorRequestHandler } from "express";
 import { readDatabase } from "./db";
+import { subscribe } from "./events";
 import { ApiError, changeOrderStatus, createOrder, getOrder, isOrderStatus } from "./orders";
 
 export const api = Router();
@@ -23,6 +24,15 @@ function readBody(value: unknown): Record<string, unknown> {
   }
   return value as Record<string, unknown>;
 }
+
+api.get("/events", (_req, res) => {
+  subscribe(res);
+});
+
+api.get("/orders/:id/events", async (req, res) => {
+  const order = await getOrder(readOrderId(req.params.id));
+  subscribe(res, order);
+});
 
 api.get("/users", async (_req, res) => {
   const { users } = await readDatabase();

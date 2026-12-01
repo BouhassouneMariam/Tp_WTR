@@ -1,5 +1,6 @@
 import { readDatabase, updateDatabase } from "./db";
-import type { Order, Status } from "./types";
+import { publishOrder, publishStock } from "./events";
+import type { Order, Product, Status } from "./types";
 
 const transitions: Record<Status, Status[]> = {
   preparing: ["shipped", "cancelled"],
@@ -31,8 +32,8 @@ export async function getOrder(id: number) {
   return findOrder(orders, id);
 }
 
-export function createOrder(userId: number, productId: number, quantity: number) {
-  return updateDatabase((data) => {
+export async function createOrder(userId: number, productId: number, quantity: number) {
+  const { order, product } = await updateDatabase((data) => {
     if (!data.users.some((user) => user.id === userId)) {
       throw new ApiError(404, "Utilisateur introuvable.");
     }
@@ -55,18 +56,23 @@ export function createOrder(userId: number, productId: number, quantity: number)
 
     product.stock -= quantity;
     data.orders.push(order);
-    return order;
+    return { order, product };
   });
+
+  publishOrder("order-created", order);
+  publishStock(product);
+  return order;
 }
 
 export async function changeOrderStatus(id: number, status: Status) {
-  const { order, deliveryTime } = await updateDatabase((data) => {
+  const { order, deliveryTime, updatedProduct } = await updateDatabase((data) => {
     const order = findOrder(data.orders, id);
     if (!transitions[order.status].includes(status)) {
       throw new ApiError(409, "Changement de statut impossible.");
     }
 
     let deliveryTime: number | undefined;
+    let updatedProduct: Product | undefined;
     if (status === "shipped") {
       deliveryTime = Date.now() + 20_000;
       data.deliveryTimes ??= {};
@@ -79,14 +85,20 @@ export async function changeOrderStatus(id: number, status: Status) {
         throw new Error("Produit de la commande introuvable.");
       }
       product.stock += order.quantity;
+      updatedProduct = product;
     }
 
     order.status = status;
-    return { order, deliveryTime };
+    return { order, deliveryTime, updatedProduct };
   });
 
   if (deliveryTime !== undefined) {
     scheduleDelivery(order.id, deliveryTime);
+  }
+
+  publishOrder(status === "cancelled" ? "order-cancelled" : "order-status", order);
+  if (updatedProduct) {
+    publishStock(updatedProduct);
   }
   return order;
 }

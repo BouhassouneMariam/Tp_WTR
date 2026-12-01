@@ -42,3 +42,12 @@ Si elle est toujours expédiée, la commande passe automatiquement à `delivered
 | `400` | Corps JSON mal formé, champ obligatoire absent, identifiant, quantité ou statut invalide |
 | `404` | Utilisateur, produit ou commande introuvable |
 | `409` | Stock insuffisant ou transition de statut impossible |
+
+## Flux SSE
+
+| Route | Événements |
+| --- | --- |
+| `GET /events` | Toutes les créations, mises à jour et annulations de commandes, ainsi que les variations de stock |
+| `GET /orders/:id/events` | État initial et mises à jour de la commande demandée. Renvoie `400` si l’identifiant est invalide et `404` si la commande n’existe pas. |
+
+`order-created`, `order-status` et `order-cancelled` contiennent la commande au format JSON. Le flux d’une commande commence par un événement `order-status` avec son état actuel. L’événement `stock-changed` contient le produit avec son stock à jour et passe uniquement par le flux général.
