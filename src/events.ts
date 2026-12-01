@@ -16,11 +16,20 @@ export function subscribe(res: Response, order?: Order) {
   }
 
   subscribers.set(res, order?.id);
-  res.once("close", () => subscribers.delete(res));
+  const heartbeat = setInterval(() => {
+    if (!res.destroyed) {
+      res.write(": keep-alive\n\n");
+    }
+  }, 15_000);
+  res.once("close", () => {
+    clearInterval(heartbeat);
+    subscribers.delete(res);
+  });
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-cache",
     Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
   });
   res.flushHeaders();
   res.write("retry: 5000\n\n");

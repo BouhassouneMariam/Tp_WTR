@@ -53,6 +53,7 @@ Si elle est toujours expédiée, la commande passe automatiquement à `delivered
 `order-created`, `order-status` et `order-cancelled` contiennent la commande au format JSON. Le flux d’une commande commence par un événement `order-status` avec son état actuel. L’événement `stock-changed` contient le produit avec son stock à jour et passe uniquement par le flux général.
 
 Les deux flux fixent le délai de reconnexion du navigateur à 5 secondes (bonus B3).
+Les deux flux envoient un signal de maintien de connexion toutes les 15 secondes (bonus B4).
 
 ## Page de suivi
 
