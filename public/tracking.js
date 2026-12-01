@@ -16,6 +16,21 @@ function showStatus(order) {
   statusElement.dataset.status = order.status;
 }
 
+function isTerminalStatus(status) {
+  return status === "delivered" || status === "cancelled";
+}
+
+async function loadOrder(path, signal) {
+  const response = await fetch(path, { signal, cache: "no-store" });
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error("Chargement de la commande impossible.");
+  }
+  return response.json();
+}
+
 async function followOrder(id) {
   const path = "/orders/" + id;
   const controller = new AbortController();
@@ -25,19 +40,18 @@ async function followOrder(id) {
   delete statusElement.dataset.status;
 
   try {
-    const response = await fetch(path, { signal: controller.signal });
-    if (response.status === 404) {
-      statusElement.textContent = "Commande introuvable.";
-      return;
-    }
-    if (!response.ok) {
-      throw new Error("Chargement de la commande impossible.");
-    }
-    const order = await response.json();
+    const order = await loadOrder(path, controller.signal);
     if (controller.signal.aborted) {
       return;
     }
+    if (!order) {
+      statusElement.textContent = "Commande introuvable.";
+      return;
+    }
     showStatus(order);
+    if (isTerminalStatus(order.status)) {
+      return;
+    }
   } catch {
     if (!controller.signal.aborted) {
       statusElement.textContent = "Impossible de charger la commande.";
@@ -49,7 +63,12 @@ async function followOrder(id) {
   stream = source;
 
   function updateStatus(event) {
-    showStatus(JSON.parse(event.data));
+    const order = JSON.parse(event.data);
+    showStatus(order);
+    if (isTerminalStatus(order.status)) {
+      source.close();
+      connection.hidden = true;
+    }
   }
 
   source.addEventListener("order-status", updateStatus);
@@ -57,10 +76,21 @@ async function followOrder(id) {
   source.addEventListener("open", () => {
     connection.hidden = true;
   });
-  source.addEventListener("error", () => {
-    connection.textContent = source.readyState === EventSource.CLOSED
-      ? "Suivi en direct indisponible."
-      : "Connexion interrompue. Reconnexion en cours…";
+  source.addEventListener("error", async () => {
+    if (source.readyState === EventSource.CLOSED) {
+      const order = await loadOrder(path, controller.signal).catch(() => null);
+      if (controller.signal.aborted) {
+        return;
+      }
+      if (order && isTerminalStatus(order.status)) {
+        showStatus(order);
+        connection.hidden = true;
+        return;
+      }
+      connection.textContent = "Suivi en direct indisponible.";
+    } else {
+      connection.textContent = "Connexion interrompue. Reconnexion en cours…";
+    }
     connection.hidden = false;
   });
 }
