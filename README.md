@@ -60,3 +60,25 @@ Les deux flux envoient un signal de maintien de connexion toutes les 15 secondes
 Créer une commande avec `POST /orders`, puis saisir son numéro sur `http://localhost:3000`.
 Le lien `http://localhost:3000/?orderId=1` ouvre directement la commande 1.
 La page utilise `GET /orders/:id` pour charger le statut initial et ouvre le flux de cette commande pour le mettre à jour sans rechargement.
+
+## Bilan
+
+### Exigences obligatoires
+
+- [x] F1 — Deux utilisateurs et trois produits au démarrage. Utilisateurs, produits et commandes sont conservés dans JsonDB.
+- [x] F2 — Validation des commandes et déduction de la quantité commandée du stock.
+- [x] F3 — Progression de la commande de la préparation à la livraison, en passant par l’expédition.
+- [x] F4 — Annulation possible avant expédition, avec restitution du stock et conservation de la commande annulée.
+- [x] F5 — Livraison automatique 20 secondes après l’expédition.
+- [x] F6 — Routes REST documentées et codes HTTP adaptés aux refus.
+- [x] F7 — Événements SSE nommés pour les créations, les changements de statut, les annulations et les variations de stock.
+- [x] F8 — Retrait des abonnés à la déconnexion.
+- [x] F9 — Affichage et mise à jour du statut en direct, y compris lors de la livraison automatique.
+- [x] F10 — Filtrage côté serveur des événements de la commande suivie.
+
+### Bonus
+
+- [ ] B1 — Rejeu des événements manqués après une coupure réseau.
+- [ ] B2 — Fermeture définitive du flux lors de la livraison ou de l’annulation.
+- [x] B3 — Délai de reconnexion SSE fixé à 5 secondes.
+- [x] B4 — Maintien du flux derrière un proxy qui coupe les connexions inactives après 30 secondes.
