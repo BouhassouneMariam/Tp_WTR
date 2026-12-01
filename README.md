@@ -51,3 +51,9 @@ Si elle est toujours expédiée, la commande passe automatiquement à `delivered
 | `GET /orders/:id/events` | État initial et mises à jour de la commande demandée. Renvoie `400` si l’identifiant est invalide et `404` si la commande n’existe pas. |
 
 `order-created`, `order-status` et `order-cancelled` contiennent la commande au format JSON. Le flux d’une commande commence par un événement `order-status` avec son état actuel. L’événement `stock-changed` contient le produit avec son stock à jour et passe uniquement par le flux général.
+
+## Page de suivi
+
+Créer une commande avec `POST /orders`, puis saisir son numéro sur `http://localhost:3000`.
+Le lien `http://localhost:3000/?orderId=1` ouvre directement la commande 1.
+La page utilise `GET /orders/:id` pour charger le statut initial et ouvre le flux de cette commande pour le mettre à jour sans rechargement.

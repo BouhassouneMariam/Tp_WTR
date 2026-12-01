@@ -6,10 +6,7 @@ import { resumeDeliveries } from "./orders";
 const app = express();
 const port = 3000;
 
-app.get("/", (_req, res) => {
-  res.send("Suivi de commandes");
-});
-
+app.use(express.static("public"));
 app.use(express.json());
 app.use(api);
 app.use(handleApiError);
